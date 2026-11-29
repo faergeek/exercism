@@ -1,5 +1,9 @@
 package interest
 
+import (
+	"math"
+)
+
 // InterestRate returns the interest rate for the provided balance.
 func InterestRate(balance float64) float32 {
 	switch {
@@ -26,11 +30,27 @@ func AnnualBalanceUpdate(balance float64) float64 {
 
 // YearsBeforeDesiredBalance calculates the minimum number of years required to reach the desired balance.
 func YearsBeforeDesiredBalance(balance, targetBalance float64) int {
-	years := 0
+	milestones := []float64{1000, 5000}
+	i := 0
+
+	totalYears := 0
 	for balance < targetBalance {
-		balance = AnnualBalanceUpdate(balance)
-		years++
+		var target float64
+		for i < len(milestones) && targetBalance > milestones[i] && balance >= milestones[i] {
+			i++
+		}
+
+		if i < len(milestones) && milestones[i] < targetBalance {
+			target = milestones[i]
+		} else {
+			target = targetBalance
+		}
+
+		ratio := 1 + float64(InterestRate(balance))/100
+		years := int(math.Ceil(math.Log(target/balance) / math.Log(ratio)))
+		balance = balance * math.Pow(ratio, float64(years))
+		totalYears += years
 	}
 
-	return years
+	return totalYears
 }
