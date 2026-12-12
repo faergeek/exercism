@@ -6,15 +6,15 @@ import (
 )
 
 type readCounter struct {
+	io.Reader
 	sync.RWMutex
-	reader    io.Reader
 	bytesRead int64
 	nReads    int
 }
 
 type writeCounter struct {
+	io.Writer
 	sync.RWMutex
-	writer       io.Writer
 	bytesWritten int64
 	nWrites      int
 }
@@ -25,22 +25,22 @@ type readWriteCounter struct {
 }
 
 func NewWriteCounter(writer io.Writer) WriteCounter {
-	return &writeCounter{writer: writer}
+	return &writeCounter{Writer: writer}
 }
 
 func NewReadCounter(reader io.Reader) ReadCounter {
-	return &readCounter{reader: reader}
+	return &readCounter{Reader: reader}
 }
 
 func NewReadWriteCounter(readwriter io.ReadWriter) ReadWriteCounter {
-	return &readWriteCounter{reader: readwriter, writer: readwriter}
+	return &readWriteCounter{Reader: readwriter, Writer: readwriter}
 }
 
 func (rc *readCounter) Read(p []byte) (int, error) {
 	rc.Lock()
 	defer rc.Unlock()
 
-	n, err := rc.reader.Read(p)
+	n, err := rc.Reader.Read(p)
 	rc.bytesRead += int64(n)
 	rc.nReads++
 	return n, err
@@ -57,7 +57,7 @@ func (wc *writeCounter) Write(p []byte) (int, error) {
 	wc.Lock()
 	defer wc.Unlock()
 
-	n, err := wc.writer.Write(p)
+	n, err := wc.Writer.Write(p)
 	wc.bytesWritten += int64(n)
 	wc.nWrites++
 	return n, err
