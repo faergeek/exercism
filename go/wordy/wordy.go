@@ -3,10 +3,10 @@ package wordy
 import (
 	"regexp"
 	"strconv"
+	"strings"
 )
 
-var stmt = regexp.MustCompile(`^What is (.*)\?$`)
-var bin = regexp.MustCompile(`^(.+) (plus|minus|multiplied by|divided by) (.+)$`)
+var bin = regexp.MustCompile(`^(.+) (plus|minus|multiplied by|divided by) (-?\d+)$`)
 
 func eval(expr string) (int, bool) {
 	if matches := bin.FindStringSubmatch(expr); len(matches) != 0 {
@@ -43,10 +43,12 @@ func eval(expr string) (int, bool) {
 }
 
 func Answer(question string) (int, bool) {
-	matches := stmt.FindStringSubmatch(question)
-	if len(matches) == 0 {
+	if !strings.HasPrefix(question, "What is ") || !strings.HasSuffix(question, "?") {
 		return 0, false
 	}
 
-	return eval(matches[1])
+	question = strings.TrimPrefix(question, "What is ")
+	question = strings.TrimSuffix(question, "?")
+
+	return eval(question)
 }
