@@ -200,6 +200,8 @@ const (
 
 func (k tokenKind) String() string {
 	switch k {
+	case tokenError:
+		return "error"
 	case tokenLeftBrace:
 		return "left brace"
 	case tokenRightBrace:
@@ -220,8 +222,6 @@ func (k tokenKind) String() string {
 		return "number"
 	case tokenIdent:
 		return "ident"
-	case tokenError:
-		return "error"
 	default:
 		panic(fmt.Sprintf("unknown token kind: %d", k))
 	}
@@ -234,12 +234,10 @@ type token struct {
 
 func (t token) String() string {
 	switch t.kind {
-	case tokenString, tokenNumber, tokenError:
+	case tokenError, tokenString, tokenNumber, tokenIdent:
 		return fmt.Sprintf("%s: %q", t.kind, t.content)
-	case tokenLeftBrace, tokenRightBrace, tokenLeftBracket, tokenRightBracket, tokenEqual, tokenSemicolon, tokenEdge, tokenIdent:
-		return t.kind.String()
 	default:
-		panic(fmt.Sprintf("unknown token kind: %d", t.kind))
+		return t.kind.String()
 	}
 }
 
