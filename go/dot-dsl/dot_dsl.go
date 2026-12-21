@@ -244,33 +244,36 @@ func (t token) String() string {
 }
 
 func nextToken(input string) (token, string) {
-	i := 0
-	for i < len(input) {
-		if input[i] == '#' {
-			i++
-
-			for i < len(input) && input[i] != '\n' {
-				i++
+	for {
+		switch input[0] {
+		case ' ', '\n':
+			input = input[1:]
+			for len(input) != 0 && (input[0] == ' ' || input[0] == '\n') {
+				input = input[1:]
 			}
 			continue
-		} else if input[i] == '/' && i < len(input) && input[i+1] == '/' {
-			i += 2
-
-			for i < len(input) && input[i] != '\n' {
-				i++
+		case '#':
+			input = input[1:]
+			for len(input) != 0 && input[0] != '\n' {
+				input = input[1:]
 			}
 			continue
-		} else if input[i] == ' ' || input[i] == '\n' {
-			i++
-			continue
+		case '/':
+			if len(input) != 0 && input[1] == '/' {
+				input = input[2:]
+
+				for len(input) != 0 && input[0] != '\n' {
+					input = input[1:]
+				}
+				continue
+			}
 		}
 
 		break
 	}
 
-	input = input[i:]
-
-	switch c := input[0]; c {
+	c := input[0]
+	switch c {
 	case '{':
 		return token{kind: tokenLeftBrace}, input[1:]
 	case '}':
@@ -284,51 +287,40 @@ func nextToken(input string) (token, string) {
 	case ';':
 		return token{kind: tokenSemicolon}, input[1:]
 	case '-':
-		if input[1] != '-' {
-			return token{
-				kind:    tokenError,
-				content: fmt.Sprintf("expected a second dash for an edge, got %q", c),
-			}, input
+		if input[1] == '-' {
+			return token{kind: tokenEdge}, input[2:]
 		}
-
-		return token{kind: tokenEdge}, input[2:]
 	case '"':
-		end := -1
-		for i := 1; i < len(input); i++ {
-			if input[i] == '"' {
-				end = i
-				break
-			}
-		}
-
-		if end == -1 {
-			return token{kind: tokenError, content: "unterminated string literal"}, input
-		}
-
-		return token{kind: tokenString, content: input[1:end]}, input[end+1:]
-	default:
-		if c >= '0' && c <= '9' {
-			end := 1
-			for i := 1; i < len(input); i++ {
-				if input[i] < '0' || input[i] > '9' {
-					end = i
-					break
-				}
+		input = input[1:]
+		end := 0
+		for {
+			if end == len(input) {
+				return token{kind: tokenError, content: "unterminated string literal"}, input
 			}
 
-			return token{kind: tokenNumber, content: input[:end]}, input[end:]
-		} else if c >= 'a' && c <= 'z' {
-			end := 1
-			for i := 1; i < len(input); i++ {
-				if input[i] < 'a' || input[i] > 'z' {
-					end = i
-					break
-				}
+			if input[end] == '"' {
+				return token{kind: tokenString, content: input[:end]}, input[end+1:]
 			}
 
-			return token{kind: tokenIdent, content: input[:end]}, input[end:]
-		} else {
-			return token{kind: tokenError, content: "unexpected input"}, input
+			end++
 		}
 	}
+
+	if c >= '0' && c <= '9' {
+		for i := 1; i < len(input); i++ {
+			if input[i] < '0' || input[i] > '9' {
+				return token{kind: tokenNumber, content: input[:i]}, input[i:]
+			}
+		}
+	}
+
+	if c >= 'a' && c <= 'z' {
+		for i := 1; i < len(input); i++ {
+			if input[i] < 'a' || input[i] > 'z' {
+				return token{kind: tokenIdent, content: input[:i]}, input[i:]
+			}
+		}
+	}
+
+	return token{kind: tokenError, content: "unexpected input"}, input
 }
