@@ -2,9 +2,8 @@ package erratum
 
 func Use(opener ResourceOpener, input string) (err error) {
 	resource, err := opener()
-	for _, ok := err.(TransientError); ok; {
+	for _, ok := err.(TransientError); ok; _, ok = err.(TransientError) {
 		resource, err = opener()
-		_, ok = err.(TransientError)
 	}
 
 	if err != nil {
